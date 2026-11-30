@@ -8,7 +8,7 @@ Built by [Cade Kukk](https://cadekukk.vercel.app/) in collaboration with Dr. Bla
 
 ![AI Fact Checker's Learn page: the AI Fundamentals course with a Start the course button and the first seven of nine lessons, beside the sidebar with Learn, Companies, Fact Check, Compare and Sources](docs/screenshot-home.png)
 
-<sub>Screenshots taken on November 11, 2026 from a local production build of `web/` (v0.8.0, data updated Aug 30, 2026).</sub>
+<sub>Screenshots taken on November 11, 2026 (Compare and search on November 30) from a local production build of `web/` (v0.8.0, data updated Aug 30, 2026).</sub>
 
 ## What's in this repo
 
@@ -16,6 +16,32 @@ Built by [Cade Kukk](https://cadekukk.vercel.app/) in collaboration with Dr. Bla
 |------|-------------|
 | `web/` | The web application — Next.js (App Router), deployed to Vercel. This is the live, actively developed version. |
 | `AI Fact Checker/` | Rebuilt native SwiftUI iPhone/iPad app matching the web experience, with offline content and illustrations. See [iOS setup and release notes](docs/ios/README.md). |
+
+Both apps read the same content. The TypeScript modules in `web/data/` are the source; two scripts export them into files the iOS app bundles, so the Xcode build needs neither Node nor a network connection.
+
+```mermaid
+flowchart LR
+    data["web/data/*.ts<br/>companies, fact checks, terms,<br/>lessons, benchmarks"]
+    comps["web/components/<br/>lesson widgets and term visuals"]
+    web["Next.js pages<br/>(web/app)"]
+    sync["scripts/sync-ios-content.cjs"]
+    visuals["scripts/build-ios-visuals.cjs"]
+    catalog["Resources/catalog.json"]
+    bundle["Resources/visuals.html, .js, .css"]
+    swift["SwiftUI screens"]
+    panels["WKWebView panels<br/>inside lessons, no network"]
+    test["scripts/test-ios-core.cjs"]
+
+    data --> web
+    comps --> web
+    data --> sync --> catalog --> swift
+    comps --> visuals --> bundle --> panels
+    panels --> swift
+    web -. "scoring functions" .-> test
+    swift -. "scoring functions" .-> test
+```
+
+`scripts/test-ios-core.cjs` pulls the scoring functions out of `web/components/CompareView.tsx`, runs them over every model in `catalog.json`, and checks the Swift scoring against the results. The commands are in the [iOS notes](docs/ios/README.md).
 
 ## The web app
 
@@ -38,6 +64,8 @@ Behind it, four reference sections backed by a hand-curated, source-cited datase
 
 A **⌘K search palette** covers everything — companies, models, fact-checked questions, and the full 86-term AI glossary, which opens in place from anywhere in the app. Terms are also inline-highlighted throughout.
 
+![The search palette with "context" typed: glossary entries for Context Window and Context Length, a fact check on context windows, and the MCP glossary entry](docs/screenshot-search.png)
+
 Every page is a real URL, so lessons, model pages, comparisons, and searches are all shareable:
 
 ```text
@@ -50,6 +78,24 @@ Every page is a real URL, so lessons, model pages, comparisons, and searches are
 ![The Companies directory: category filters, counts of 23 companies, 85 models and 204 sources, and cards for OpenAI, Anthropic, Google DeepMind and Meta AI](docs/screenshot-companies.png)
 
 ![The Fact Check page: a question search box, suggested questions, and answer cards marked High Confidence with related models and sources](docs/screenshot-fact-check.png)
+
+### How Compare scores a model
+
+![Compare with Kimi K3, GPT-5.6 Sol and Claude Opus 5 selected: a score card per model with an overall score out of 100 and five bars, and an Awards panel below](docs/screenshot-compare.png)
+
+Up to three models can be selected. Each gets a 0–100 score in five dimensions, and the overall score is their weighted average. The page has a "How are these scores calculated?" panel that lists the inputs and the result for every selected model.
+
+| Dimension | Weight | What it measures |
+|-----------|--------|------------------|
+| Quality | 40% | Average of the model's capability ratings (poor = 20 up to exceptional = 100). The ratings are editorial, drawn from the sources listed on each model's page. |
+| Speed | 15% | Provider-reported output tokens per second on a fixed log scale: 5 tok/s ≈ 0, 50 ≈ 59, 100 ≈ 77, 250 ≈ 100. |
+| Context | 15% | Context window on a log scale: 8K ≈ 20, 128K ≈ 60, 1M and up = 100. |
+| Value | 20% | Input price per million tokens, cheaper is higher: $0.10 ≈ 95, $1 ≈ 70, $5 ≈ 50, $15 ≈ 20. A free tier adds 10. |
+| Versatility | 10% | Number of input plus output modalities, out of 8. |
+
+The scales are fixed, so a model's score does not change when other models are added to the comparison. A dimension with no published data (no tokens-per-second figure, say) is left out of that model's overall score and the remaining weights are re-normalized. Awards are decided on the raw values (the actual price or context window) and not on the 0–100 scores, and ties are shown as ties.
+
+In the screenshot, Kimi K3's 80 is 0.40 × 96 + 0.15 × 67 + 0.15 × 100 + 0.20 × 63 + 0.10 × 38 = 79.85.
 
 ### Design
 
