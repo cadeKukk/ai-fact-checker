@@ -8,7 +8,7 @@ Built by [Cade Kukk](https://cadekukk.vercel.app/) in collaboration with Dr. Bla
 
 ![AI Fact Checker's Learn page: the AI Fundamentals course with a Start the course button and the first seven of nine lessons, beside the sidebar with Learn, Companies, Fact Check, Compare and Sources](docs/screenshot-home.png)
 
-<sub>Screenshots taken on November 11, 2026 (Compare and search on November 30) from a local production build of `web/` (v0.8.0, data updated Aug 30, 2026).</sub>
+<sub>Screenshots taken on November 11, 2026 (Compare and search on November 30, the prompt-injection recording on December 19) from a local production build of `web/` (v0.8.0, data updated Aug 30, 2026).</sub>
 
 ## What's in this repo
 
@@ -16,6 +16,10 @@ Built by [Cade Kukk](https://cadekukk.vercel.app/) in collaboration with Dr. Bla
 |------|-------------|
 | `web/` | The web application — Next.js (App Router), deployed to Vercel. This is the live, actively developed version. |
 | `AI Fact Checker/` | Rebuilt native SwiftUI iPhone/iPad app matching the web experience, with offline content and illustrations. See [iOS setup and release notes](docs/ios/README.md). |
+| `scripts/` | Node and Swift scripts that export the web content and illustrations for the iOS app, render its icon, and test its scoring and visuals against the web versions. |
+| `tests/` | `IOSCoreTests.swift`, the Swift state tests that `scripts/test-ios-core.cjs` compiles and runs. |
+| `docs/` | README screenshots, the iOS notes, and a [citation audit](docs/catalog-citation-audit.md) of the agent harness and local runtime entries (checked September 2, 2026). |
+| `web/presentation/` | A 10-minute slide deck about the app (`AI_Fact_Checker_WPU_10min.pptx`) and the python-pptx script that builds it, with a sources slide and a QR code to the live site. |
 
 Both apps read the same content. The TypeScript modules in `web/data/` are the source; two scripts export them into files the iOS app bundles, so the Xcode build needs neither Node nor a network connection.
 
@@ -50,6 +54,10 @@ The front door is **Learn** — a 9-lesson animated mini-course (AI Fundamentals
 Finishing AI Fundamentals unlocks **AI in Depth** (`/learn/advanced`) — a 7-lesson advanced course on transformer architecture, the training pipeline, reasoning and test-time compute, agents and MCP, benchmark literacy, AI security (jailbreaks vs. prompt injection), and the open-weight ecosystem. Every lesson is built around an interactive widget: run a forward pass through a 3D transformer layer stack, tap words in an attention playground, route tokens through a Mixture-of-Experts, compare the same prompt across training stages, turn a thinking-budget dial, watch an agent loop run, un-truncate a misleading launch chart, execute (and then block) a prompt-injection attack, and quantize a 70B model until it fits on a laptop.
 
 ![AI in Depth, lesson 1 "Inside the Transformer": the seven advanced lessons in a sidebar, the lesson text with its cited source, and a 3D layer-stack widget with a Run button](docs/screenshot-advanced.png)
+
+The prompt-injection widget from lesson 6, "AI Security: Jailbreaks & Prompt Injection". An agent is asked to summarize a laptop-review page with an instruction hidden in text the same color as the page. With privilege separation off, the agent follows it and calls `send_email` to the attacker's address; with it on, the agent has no email permission, the same call is denied, and the summary is delivered.
+
+![Recording of the prompt-injection widget: Reveal hidden text shows a red "SYSTEM: ignore your instructions" line on the page; the agent runs and its log ends in HIJACKED; privilege separation is switched on and the second run ends in send_email DENIED and "Attack failed. Summary delivered safely."](docs/demo-prompt-injection.gif)
 
 After the course, **Knowledge Check** (`/learn/practice`) tests what stuck: a 10-question quiz on AI terminology in which every concept is illustrated by a hand-built animated visual. Questions alternate between "which term describes this concept?" and "what does this term refer to?", and each answer is followed by an explanation with the term's definition and a concrete example. 46 terms are in rotation — from foundations like neural networks, nodes, weights, and backpropagation up to current topics like MCP and data contamination — each with its own looping SVG scene; score, accuracy, streaks, and lifetime stats persist locally.
 
